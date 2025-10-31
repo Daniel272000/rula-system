@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-clipboard-check"></i> Encuesta de Actividad</h1>
+        <p class="lead">Complete la información sobre la actividad a evaluar</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-list-check"></i> Evaluación de Actividad</h5>
+            </div>
+            <div class="card-body">
+                <form id="activitySurvey" method="POST" action="{{ url_for('save_survey') }}">
+                    
+                    <!-- Tipo de Actividad -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">1. Tipo de Actividad</h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="70%">Tipo de actividad</th>
+                                        <th width="30%" class="text-center">Puntuación</th>
+                                        <th width="10%" class="text-center">Seleccionar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Estática (se mantiene más de un minuto seguido)</td>
+                                        <td class="text-center">+1</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="activity_type" value="static" class="form-check-input" required>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Repetitiva (se repite más de 4 veces cada minuto)</td>
+                                        <td class="text-center">+1</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="activity_type" value="repetitive" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Ocasional, poco frecuente y de corta duración</td>
+                                        <td class="text-center">0</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="activity_type" value="occasional" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Carga o Fuerza -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">2. Carga o Fuerza Ejercida</h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="70%">Carga o fuerza</th>
+                                        <th width="30%" class="text-center">Puntuación</th>
+                                        <th width="10%" class="text-center">Seleccionar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Carga menor de 2 Kg. mantenida intermitentemente</td>
+                                        <td class="text-center">0</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_light_intermittent" class="form-check-input" required>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Carga entre 2 y 10 Kg. mantenida intermitentemente</td>
+                                        <td class="text-center">+1</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_medium_intermittent" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Carga entre 2 y 10 Kg. estática o repetitiva</td>
+                                        <td class="text-center">+2</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_medium_static" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Carga superior a 10 Kg mantenida intermitentemente</td>
+                                        <td class="text-center">+2</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_heavy_intermittent" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Carga superior a 10 Kg estática o repetitiva</td>
+                                        <td class="text-center">+3</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_heavy_static" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Se producen golpes o fuerzas bruscas o repentinas</td>
+                                        <td class="text-center">+3</td>
+                                        <td class="text-center">
+                                            <input type="radio" name="load_type" value="load_shock" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Información Adicional -->
+                    <div class="mb-4">
+                        <label for="activity_description" class="form-label">
+                            <strong>3. Descripción de la Actividad (Opcional)</strong>
+                        </label>
+                        <textarea class="form-control" id="activity_description" name="activity_description" 
+                                  rows="3" placeholder="Describa brevemente la actividad realizada..."></textarea>
+                    </div>
+
+                    <!-- Resumen de Puntuación -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6><i class="bi bi-calculator"></i> Resumen de Puntuación</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1">Tipo de Actividad: <span id="activityScoreDisplay" class="badge bg-secondary">0</span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1">Carga/Fuerza: <span id="loadScoreDisplay" class="badge bg-secondary">0</span></p>
+                                </div>
+                            </div>
+                            <hr>
+                            <p class="mb-0"><strong>Puntuación Total: <span id="totalScoreDisplay" class="badge bg-primary">0</span></strong></p>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle"></i> Guardar Encuesta y Continuar
+                        </button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Actualizar puntuaciones en tiempo real
+    function updateScores() {
+        // Puntuaciones por tipo de actividad
+        const activityScores = {
+            'static': 1,
+            'repetitive': 1,
+            'occasional': 0
+        };
+
+        // Puntuaciones por carga/fuerza
+        const loadScores = {
+            'load_light_intermittent': 0,
+            'load_medium_intermittent': 1,
+            'load_medium_static': 2,
+            'load_heavy_intermittent': 2,
+            'load_heavy_static': 3,
+            'load_shock': 3
+        };
+
+        // Obtener selecciones
+        const activitySelected = document.querySelector('input[name="activity_type"]:checked');
+        const loadSelected = document.querySelector('input[name="load_type"]:checked');
+
+        // Calcular puntuaciones
+        const activityScore = activitySelected ? activityScores[activitySelected.value] : 0;
+        const loadScore = loadSelected ? loadScores[loadSelected.value] : 0;
+        const totalScore = activityScore + loadScore;
+
+        // Actualizar displays
+        document.getElementById('activityScoreDisplay').textContent = `+${activityScore}`;
+        document.getElementById('loadScoreDisplay').textContent = `+${loadScore}`;
+        document.getElementById('totalScoreDisplay').textContent = totalScore;
+
+        // Cambiar color según puntuación total
+        const totalBadge = document.getElementById('totalScoreDisplay');
+        totalBadge.className = 'badge ';
+        if (totalScore >= 4) {
+            totalBadge.classList.add('bg-danger');
+        } else if (totalScore >= 2) {
+            totalBadge.classList.add('bg-warning');
+        } else {
+            totalBadge.classList.add('bg-primary');
+        }
+    }
+
+    // Escuchar cambios en los radio buttons
+    document.querySelectorAll('input[name="activity_type"]').forEach(radio => {
+        radio.addEventListener('change', updateScores);
+    });
+
+    document.querySelectorAll('input[name="load_type"]').forEach(radio => {
+        radio.addEventListener('change', updateScores);
+    });
+
+    // Validación del formulario
+    document.getElementById('activitySurvey').addEventListener('submit', function(e) {
+        const activitySelected = document.querySelector('input[name="activity_type"]:checked');
+        const loadSelected = document.querySelector('input[name="load_type"]:checked');
+
+        if (!activitySelected || !loadSelected) {
+            e.preventDefault();
+            alert('Por favor, complete ambos campos de la encuesta antes de continuar.');
+        }
+    });
+
+    // Inicializar puntuaciones
+    updateScores();
+</script>
+
+<style>
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+    
+    .form-check-input {
+        transform: scale(1.2);
+    }
+    
+    .table th {
+        border-top: none;
+    }
+</style>
+{% endblock %}

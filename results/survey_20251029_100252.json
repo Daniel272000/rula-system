@@ -1,0 +1,32 @@
+{
+  "survey": {
+    "activity_type": "occasional",
+    "load_type": "load_light_intermittent",
+    "activity_description": "",
+    "activity_score": 0,
+    "load_score": 0,
+    "total_score": 0,
+    "timestamp": "2025-10-29T10:02:52.115958"
+  },
+  "session_info": {
+    "config": {
+      "broker_ip": "192.168.137.1",
+      "broker_port": 1883,
+      "capture_mode": "continuous",
+      "capture_time": 30,
+      "sensors": [
+        "ESP01",
+        "ESP02",
+        "ESP03",
+        "ESP04",
+        "ESP05",
+        "ESP06",
+        "ESP07",
+        "ESP08"
+      ]
+    },
+    "capture_session": {
+      "is_running": false
+    }
+  }
+}

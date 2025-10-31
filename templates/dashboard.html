@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+        <p class="lead">Sistema de Análisis Postural RULA con Sensores IMU</p>
+    </div>
+</div>
+
+<!-- SECCIÓN DE CALIBRACIÓN -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5><i class="bi bi-compass"></i> Calibración de Sensores</h5>
+            </div>
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <p class="mb-2"><strong>Calibración Automática de Todos los Sensores</strong></p>
+                        <p class="text-muted mb-0">
+                            Calibra secuencialmente todos los sensores BNO055 conectados. 
+                            Duración aproximada: 5 minutos. Los sensores deben estar conectados y en estado de espera.
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <button id="calibrate-dashboard-btn" class="btn btn-warning btn-lg">
+                            <i class="bi bi-gear"></i> Iniciar Calibración
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Estado de calibración -->
+                <div id="calibration-status" class="mt-3" style="display: none;">
+                    <div class="alert alert-info" id="calibration-alert">
+                        <i class="bi bi-info-circle"></i>
+                        <span id="calibration-message">Iniciando calibración...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-gear"></i> Configuración</h5>
+                <p class="card-text">Configura parámetros fijos del sistema</p>
+                <a href="{{ url_for('config_page') }}" class="btn btn-light">Configurar</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-play-circle"></i> Captura de Datos</h5>
+                <p class="card-text">Configurar e iniciar captura de datos</p>
+                <a href="{{ url_for('collection_monitor') }}" class="btn btn-light">Iniciar Captura</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-collection"></i> Archivos Generados</h5>
+                <p class="card-text">Ver y descargar resultados del análisis</p>
+                <a href="{{ url_for('results') }}" class="btn btn-light">Ver Resultados</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-secondary mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-lightning-charge"></i> Prueba Rápida</h5>
+                <p class="card-text">Probar con datos existentes</p>
+                <a href="{{ url_for('test_existing_data') }}" class="btn btn-light">Probar Ahora</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> Estado Actual</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Configuración del Sistema:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Broker MQTT:</strong> {{ config.broker_ip }}:{{ config.broker_port }}</li>
+                            <li><strong>Sensores activos:</strong> {{ config.sensors|length }}</li>
+                            <li><strong>Modo captura:</strong> Continua (hasta comando STOP)</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Sensores Configurados:</h6>
+                        <ul class="list-group">
+                            {% for sensor in config.sensors %}
+                            <li class="list-group-item py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="bi bi-cpu"></i> 
+                                        <strong>{{ sensor }}</strong>
+                                        {% if sensor == 'ESP01' %}
+                                        - Pecho 
+                                        {% elif sensor == 'ESP02' %}
+                                        - Cabeza
+                                        {% elif sensor == 'ESP03' %}
+                                        - Brazo derecho
+                                        {% elif sensor == 'ESP04' %}
+                                        - Antebrazo derecho
+                                        {% elif sensor == 'ESP05' %}
+                                        - Mano derecha
+                                        {% elif sensor == 'ESP06' %}
+                                        - Brazo izquierdo
+                                        {% elif sensor == 'ESP07' %}
+                                        - Antebrazo izquierdo
+                                        {% elif sensor == 'ESP08' %}
+                                        - Mano izquierda
+                                        {% endif %}
+                                    </div>
+                                    {% if sensor == 'ESP01' %}
+                                    <span class="badge bg-primary">Acelerómetro</span>
+                                    {% endif %}
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                
+                {% if capture_session.is_running %}
+                <div class="alert alert-warning mt-3">
+                    <i class="bi bi-activity"></i>
+                    <strong>Captura en curso:</strong> La captura de datos está actualmente en progreso.
+                    <a href="{{ url_for('collection_monitor') }}" class="btn btn-sm btn-outline-warning ms-2">
+                        Ver Progreso
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+<script>
+    var socket = io();
+    
+    // Calibración desde dashboard
+    $('#calibrate-dashboard-btn').click(function() {
+        if (confirm('¿Calibrar todos los sensores? Esto tomará aproximadamente 5 minutos. Asegúrate de que los sensores estén en superficie plana.')) {
+            var btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span> Calibrando...');
+            
+            $('#calibration-status').show();
+            $('#calibration-message').html('<i class="bi bi-gear"></i> Iniciando calibración de sensores...');
+            $('#calibration-alert').removeClass('alert-danger alert-success').addClass('alert-info');
+            
+            socket.emit('calibrate_sensors');
+            
+            // Re-enable after 15 seconds if no response
+            setTimeout(() => {
+                if (btn.prop('disabled')) {
+                    btn.prop('disabled', false).html('<i class="bi bi-gear"></i> Iniciar Calibración');
+                }
+            }, 15000);
+        }
+    });
+
+    // Estados de calibración
+    socket.on('calibration_status', function(data) {
+        var icon = data.status === 'started' ? '⏳' : data.status === 'completed' ? '✅' : '❌';
+        var alertClass = data.status === 'error' ? 'alert-danger' : 
+                        data.status === 'completed' ? 'alert-success' : 'alert-info';
+        
+        $('#calibration-message').html(`${icon} ${data.message}`);
+        $('#calibration-alert').removeClass('alert-info alert-danger alert-success').addClass(alertClass);
+        
+        // Rehabilitar botón
+        $('#calibrate-dashboard-btn').prop('disabled', false).html('<i class="bi bi-gear"></i> Iniciar Calibración');
+        
+        if (data.status === 'completed' || data.status === 'error') {
+            setTimeout(() => $('#calibration-status').hide(), 5000);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,675 @@
+{% extends "base.html" %}
+
+<style>
+.metric-card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.log-entry {
+    padding: 4px 8px;
+    margin: 2px 0;
+    border-radius: 4px;
+    border-left: 4px solid #6c757d;
+}
+
+.log-success {
+    border-left-color: #28a745;
+    background: #f8fff9;
+}
+
+.log-warning {
+    border-left-color: #ffc107;
+    background: #fffef0;
+}
+
+.log-error {
+    border-left-color: #dc3545;
+    background: #fff5f5;
+}
+
+.log-info {
+    border-left-color: #17a2b8;
+    background: #f0f9ff;
+}
+
+.sensor-card {
+    transition: all 0.3s ease;
+}
+
+.sensor-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.scrollable-container {
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    min-height: 500px;
+}
+
+.sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.card-responsive {
+    min-height: 150px;
+}
+
+.sensor-grid::-webkit-scrollbar {
+    width: 8px;
+}
+
+.sensor-grid::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.sensor-grid::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+.sensor-grid::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+</style>
+
+{% block content %}
+<div class="col-12">
+    <h1><i class="bi bi-activity"></i> Panel de Control de Sensores</h1>
+    <p class="lead">Modo Captura Continua</p>
+</div>
+
+<!-- === INICIO DEL BLOQUE DE ENCUESTA === -->
+{% if current_survey %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-clipboard-check"></i> Encuesta de Actividad Actual</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>Tipo de Actividad:</strong><br>
+                        {% if current_survey.activity_type == 'static' %}
+                        Estática (+{{ current_survey.activity_score }})
+                        {% elif current_survey.activity_type == 'repetitive' %}
+                        Repetitiva (+{{ current_survey.activity_score }})
+                        {% else %}
+                        Ocasional (+{{ current_survey.activity_score }})
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Carga/Fuerza:</strong><br>
+                        {% if current_survey.load_type == 'load_light_intermittent' %}
+                        < 2Kg intermitente (+{{ current_survey.load_score }})
+                        {% elif current_survey.load_type == 'load_medium_intermittent' %}
+                        2-10Kg intermitente (+{{ current_survey.load_score }})
+                        {% elif current_survey.load_type == 'load_medium_static' %}
+                        2-10Kg estática (+{{ current_survey.load_score }})
+                        {% elif current_survey.load_type == 'load_heavy_intermittent' %}
+                        >10Kg intermitente (+{{ current_survey.load_score }})
+                        {% elif current_survey.load_type == 'load_heavy_static' %}
+                        >10Kg estática (+{{ current_survey.load_score }})
+                        {% else %}
+                        Golpes/fuerzas bruscas (+{{ current_survey.load_score }})
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Puntuación Total:</strong><br>
+                        <span class="badge bg-primary fs-6">{{ current_survey.total_score }}</span>
+                    </div>
+                </div>
+                {% if current_survey.activity_description %}
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <strong>Descripción:</strong><br>
+                        {{ current_survey.activity_description }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+<!-- === FIN DEL BLOQUE DE ENCUESTA === -->
+
+<!-- ========== NUEVO: PANEL DE CONTROL DE 3 BOTONES ========== -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <button id="startContinuousBtn" class="btn btn-success w-100">
+            <i class="bi bi-play-circle"></i> Iniciar Captura Continua
+        </button>
+    </div>
+    <div class="col-md-4">
+        <button id="calibrateBtn" class="btn btn-warning w-100">
+            <i class="bi bi-compass"></i> Calibrar Sensores
+        </button>
+    </div>
+    <div class="col-md-4">
+        <button id="resendBtn" class="btn btn-info w-100">
+            <i class="bi bi-arrow-repeat"></i> Reenviar Datos
+        </button>
+    </div>
+</div>
+
+<!-- Botón para detener captura (visible solo durante captura) -->
+<div class="row mb-4" id="stopSection" style="display: none;">
+    <div class="col-md-12">
+        <button id="stopCaptureBtn" class="btn btn-danger w-100">
+            <i class="bi bi-stop-circle"></i> Detener Captura
+        </button>
+    </div>
+</div>
+
+<!-- Timer para captura continua -->
+<div class="row mb-3" id="timerSection" style="display: none;">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <h4 id="timerDisplay">Tiempo: 0.0s</h4>
+                <div class="progress">
+                    <div id="globalProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         style="width: 50%">Captura en curso</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4" style="min-height: auto; overflow-y: auto;">
+    <div class="col-md-8" style="min-height: 600px;">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-cpu"></i> Estado de Sensores</h5>
+            </div>
+            <div class="card-body">
+                <div id="sensor-status" class="sensor-grid" style="max-height: 400px; overflow-y: auto; padding-right: 10px;">
+                    {% for sensor in sensors %}
+                    <div class="card sensor-card card-responsive" id="sensor-{{ sensor }}">
+                        <div class="card-body p-2">
+                            <h6 class="card-title small mb-1">
+                                {{ sensor }}
+                                {% if sensor == 'ESP01' %}
+                                - Pecho (aceleración)
+                                {% elif sensor == 'ESP02' %}
+                                - Cabeza
+                                {% elif sensor == 'ESP03' %}
+                                - Brazo derecho
+                                {% elif sensor == 'ESP04' %}
+                                - Antebrazo derecho
+                                {% elif sensor == 'ESP05' %}
+                                - Mano derecha
+                                {% elif sensor == 'ESP06' %}
+                                - Brazo izquierdo
+                                {% elif sensor == 'ESP07' %}
+                                - Antebrazo izquierdo
+                                {% elif sensor == 'ESP08' %}
+                                - Mano izquierda
+                                {% endif %}
+                            </h6>
+                            <div class="sensor-status mb-1">
+                                <span class="badge bg-secondary small">Esperando...</span>
+                            </div>
+                            <div class="sensor-data">
+                                <small class="text-muted d-block">Muestras: <span class="sample-count">0</span></small>
+                                <small class="text-muted d-block">Último: <span class="last-update">--</span></small>
+                            </div>
+                            {% if sensor == 'ESP01' %}
+                            <div class="mt-1">
+                                <span class="badge bg-primary small">Acelerómetro</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Botones antiguos (ELIMINAR O MANTENER COMO RESPALDO) 
+                
+                <div class="mt-3">
+                    {% if not capture_session.is_running %}
+                    <button id="start-btn" class="btn btn-success btn-lg">
+                        <i class="bi bi-play-circle"></i> Iniciar Captura Continua
+                    </button>
+                    {% else %}
+                    <button id="stop-btn" class="btn btn-danger btn-lg">
+                        <i class="bi bi-stop-circle"></i> Detener Captura
+                    </button>
+                    {% endif %}
+                    
+                    <div id="progress-container" class="mt-3" style="display: none;">
+                        <div class="progress">
+                            <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div class="text-center mt-2">
+                            <span id="progress-text">Iniciando...</span>
+                        </div>
+                    </div>
+                </div>
+                -->
+            </div>
+        </div>
+
+        <!-- Sección de Herramientas de Control (OPCIONAL - puedes eliminar si prefieres solo los botones superiores) -->
+        <!--
+        <div class="card mt-4 mb-4">
+            <div class="card-header">
+                <h5><i class="bi bi-tools"></i> Herramientas de Control</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <button id="resend-btn" class="btn btn-info btn-lg w-100">
+                            <i class="bi bi-arrow-repeat"></i> Reenviar Datos
+                        </button>
+                        <small class="text-muted d-block mt-1">Solicita reenvío de datos existentes</small>
+                    </div>
+                    <div class="col-md-4">
+                        <button id="check-btn" class="btn btn-secondary btn-lg w-100">
+                            <i class="bi bi-wifi"></i> Verificar Conexión
+                        </button>
+                        <small class="text-muted d-block mt-1">Verifica qué sensores están conectados</small>
+                    </div>
+                </div>
+                
+                <div id="tools-status" class="mt-3" style="display: none;">
+                    <div class="alert alert-info" id="tools-alert">
+                        <i class="bi bi-info-circle"></i>
+                        <span id="tools-message">Ejecutando operación...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        -->
+
+        <!-- Sección de Métricas -->
+        <div class="card" style="margin-top: auto; margin-bottom: 2rem;">
+            <div class="card-header">
+                <h5><i class="bi bi-speedometer2"></i> Métricas de Captura</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="metric-card p-3">
+                            <h2 id="total-samples" class="text-primary">0</h2>
+                            <small class="text-muted">Muestras Totales</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card p-3">
+                            <h2 id="active-sensors" class="text-success">0</h2>
+                            <small class="text-muted">Sensores Activos</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card p-3">
+                            <h2 id="completion-percent" class="text-info">0%</h2>
+                            <small class="text-muted">Completado</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card p-3">
+                            <h2 id="data-rate" class="text-warning">--</h2>
+                            <small class="text-muted">Muestras/seg</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Lateral Derecho -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-list-check"></i> Log de Eventos</h5>
+                <button id="clear-logs" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="logs-content" style="height: 300px; overflow-y: auto; font-size: 0.8rem;">
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-inbox"></i><br>
+                        Esperando eventos...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> Información</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <strong>Modo captura:</strong><br>
+                        Continua (hasta STOP)
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Sensores configurados:</strong><br>
+                        {{ sensors|length }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Broker MQTT:</strong><br>
+                        {{ config.broker_ip }}:{{ config.broker_port }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>Funcionalidades:</strong><br>
+                        Captura Continua • Calibración • Reenvío
+                    </li>
+                </ul>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('process_data') }}" class="btn btn-outline-success btn-sm w-100" id="process-btn" style="display: none;">
+                        <i class="bi bi-cpu"></i> Procesar Datos
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var socket = io();
+    var progressInterval;
+    var sensorStates = {};
+    var lastSampleCount = 0;
+    var lastSampleTime = Date.now();
+    var captureStartTime = null;
+    
+    // Inicializar estados de sensores
+    {% for sensor in sensors %}
+    sensorStates['{{ sensor }}'] = {
+        status: 'waiting',
+        samples: 0,
+        lastUpdate: null
+    };
+    {% endfor %}
+    
+    // ========== NUEVOS LISTENERS PARA LOS 3 BOTONES ==========
+    
+    // Captura Continua
+    $('#startContinuousBtn').click(function() {
+        if (confirm('¿Iniciar captura continua? Los sensores comenzarán a capturar datos hasta que se detengan manualmente.')) {
+            var btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span> Iniciando...');
+            
+            // Ocultar botones de inicio y mostrar botón de detener
+            $('#startContinuousBtn').hide();
+            $('#calibrateBtn').prop('disabled', true);
+            $('#resendBtn').prop('disabled', true);
+            $('#stopSection').show();
+            $('#timerSection').show();
+            
+            socket.emit('start_continuous_capture');
+            
+            // Iniciar timer
+            captureStartTime = Date.now();
+            startTimer();
+            
+            // Re-enable after 5 seconds if no response
+            setTimeout(() => {
+                if (btn.prop('disabled')) {
+                    btn.prop('disabled', false).html('<i class="bi bi-play-circle"></i> Iniciar Captura Continua');
+                }
+            }, 5000);
+        }
+    });
+
+    // Detener Captura
+    $('#stopCaptureBtn').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span> Deteniendo...');
+        
+        socket.emit('stop_continuous_capture');
+        
+        // Detener timer
+        if (progressInterval) {
+            clearInterval(progressInterval);
+        }
+        
+        // Rehabilitar botones después de 3 segundos
+        setTimeout(() => {
+            $('#startContinuousBtn').show().prop('disabled', false).html('<i class="bi bi-play-circle"></i> Iniciar Captura Continua');
+            $('#calibrateBtn').prop('disabled', false);
+            $('#resendBtn').prop('disabled', false);
+            $('#stopSection').hide();
+            $('#timerSection').hide();
+            $('#stopCaptureBtn').prop('disabled', false).html('<i class="bi bi-stop-circle"></i> Detener Captura');
+        }, 3000);
+    });
+
+    // Calibrar Sensores
+    $('#calibrateBtn').click(function() {
+        if (confirm('¿Calibrar todos los sensores? Esto tomará aproximadamente 5 minutos. Asegúrate de que los sensores estén en superficie plana.')) {
+            var btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span> Calibrando...');
+            
+            socket.emit('calibrate_sensors');
+            
+            // Re-enable after 15 seconds
+            setTimeout(() => {
+                btn.prop('disabled', false).html('<i class="bi bi-compass"></i> Calibrar Sensores');
+            }, 15000);
+        }
+    });
+
+    // Reenviar Datos
+    $('#resendBtn').click(function() {
+        if (confirm('¿Reenviar datos de todos los sensores conectados?')) {
+            var btn = $(this);
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span> Reenviando...');
+            
+            socket.emit('resend_data');
+            
+            // Re-enable after 10 seconds
+            setTimeout(() => {
+                btn.prop('disabled', false).html('<i class="bi bi-arrow-repeat"></i> Reenviar Datos');
+            }, 10000);
+        }
+    });
+
+    // ========== FUNCIÓN TIMER ==========
+    
+    function startTimer() {
+        progressInterval = setInterval(function() {
+            if (captureStartTime) {
+                var elapsed = (Date.now() - captureStartTime) / 1000;
+                $('#timerDisplay').text('Tiempo: ' + elapsed.toFixed(1) + 's');
+                $('#globalProgressBar').css('width', '50%').text('Captura en curso: ' + elapsed.toFixed(1) + 's');
+            }
+        }, 100);
+    }
+
+    // ========== EVENTOS WEBSOCKET ACTUALIZADOS ==========
+    
+    socket.on('sensor_update', function(data) {
+        var sensor = data.sensor;
+        var sensorCard = $('#sensor-' + sensor);
+        var statusBadge = sensorCard.find('.sensor-status .badge');
+        var sampleCount = sensorCard.find('.sample-count');
+        var lastUpdate = sensorCard.find('.last-update');
+        
+        // Actualizar estado
+        sensorStates[sensor].samples = data.chunks || 0;
+        sensorStates[sensor].lastUpdate = new Date();
+        sensorStates[sensor].status = 'sending_data';
+        
+        sampleCount.text(sensorStates[sensor].samples);
+        lastUpdate.text(new Date().toLocaleTimeString());
+        
+        // Cambiar estado visual
+        statusBadge.removeClass('bg-secondary bg-warning bg-danger bg-success')
+                  .addClass('bg-primary')
+                  .text(data.status);
+        
+        updateGlobalMetrics();
+        updateDataRate();
+        
+        addLog(`${sensor}: 📊 Recibiendo datos (${data.chunks} chunks)`, 'info');
+    });
+    
+    socket.on('sensor_complete', function(data) {
+        var sensor = data.sensor;
+        var sensorCard = $('#sensor-' + sensor);
+        var statusBadge = sensorCard.find('.sensor-status .badge');
+        
+        sensorStates[sensor].status = 'complete';
+        
+        statusBadge.removeClass('bg-primary bg-warning bg-danger bg-secondary')
+                  .addClass('bg-success')
+                  .text('Completado');
+        
+        addLog(`${sensor}: ✅ Envío completado`, 'success');
+        checkAllComplete();
+    });
+    
+    socket.on('capture_started', function(data) {
+        addLog('🚀 Captura continua iniciada', 'success');
+        
+        // Resetear estados de sensores
+        {% for sensor in sensors %}
+        sensorStates['{{ sensor }}'].status = 'capturing';
+        sensorStates['{{ sensor }}'].samples = 0;
+        
+        var sensorCard = $('#sensor-' + '{{ sensor }}');
+        var statusBadge = sensorCard.find('.sensor-status .badge');
+        
+        statusBadge.removeClass('bg-secondary bg-success bg-danger bg-primary')
+                  .addClass('bg-warning')
+                  .text('Capturando...');
+        
+        sensorCard.find('.sample-count').text('0');
+        sensorCard.find('.last-update').text('--');
+        {% endfor %}
+    });
+    
+    socket.on('capture_stopped', function(data) {
+        addLog('🛑 Captura detenida: ' + data.message, 'warning');
+        
+        if (progressInterval) {
+            clearInterval(progressInterval);
+        }
+        
+        $('#timerSection').hide();
+        $('#stopSection').hide();
+        $('#startContinuousBtn').show();
+        $('#calibrateBtn').prop('disabled', false);
+        $('#resendBtn').prop('disabled', false);
+    });
+    
+    socket.on('collection_complete', function(data) {
+        addLog('🎉 ' + data.message, 'success');
+        $('#process-btn').show();
+    });
+
+    // Eventos de calibración y reenvío
+    socket.on('calibration_status', function(data) {
+        var message = data.status === 'started' ? '⏳ ' + data.message :
+                     data.status === 'completed' ? '✅ ' + data.message :
+                     '❌ ' + data.message;
+        
+        addLog(message, data.status === 'error' ? 'error' : 'success');
+        
+        $('#calibrateBtn').prop('disabled', false).html('<i class="bi bi-compass"></i> Calibrar Sensores');
+    });
+
+    socket.on('resend_status', function(data) {
+        var message = data.status === 'started' ? '⏳ ' + data.message :
+                     data.status === 'completed' ? '✅ ' + data.message :
+                     '❌ ' + data.message;
+        
+        addLog(message, data.status === 'error' ? 'error' : 'success');
+        
+        $('#resendBtn').prop('disabled', false).html('<i class="bi bi-arrow-repeat"></i> Reenviar Datos');
+    });
+
+    // ========== FUNCIONES AUXILIARES ==========
+    
+    function updateGlobalMetrics() {
+        var totalSamples = 0;
+        var activeSensors = 0;
+        
+        {% for sensor in sensors %}
+        totalSamples += sensorStates['{{ sensor }}'].samples;
+        if (sensorStates['{{ sensor }}'].status === 'sending_data' || 
+            sensorStates['{{ sensor }}'].status === 'complete') {
+            activeSensors++;
+        }
+        {% endfor %}
+        
+        $('#total-samples').text(totalSamples);
+        $('#active-sensors').text(activeSensors);
+        $('#completion-percent').text(Math.round((activeSensors / {{ sensors|length }}) * 100) + '%');
+    }
+    
+    function updateDataRate() {
+        var currentTime = Date.now();
+        var timeDiff = (currentTime - lastSampleTime) / 1000;
+        if (timeDiff >= 1) {
+            var currentTotal = Object.values(sensorStates).reduce((sum, state) => sum + state.samples, 0);
+            var sampleDiff = currentTotal - lastSampleCount;
+            var rate = sampleDiff / timeDiff;
+            $('#data-rate').text(rate.toFixed(1));
+            lastSampleCount = currentTotal;
+            lastSampleTime = currentTime;
+        }
+    }
+    
+    function checkAllComplete() {
+        var allComplete = true;
+        var completedSensors = 0;
+        
+        {% for sensor in sensors %}
+        if (sensorStates['{{ sensor }}'].status === 'complete') {
+            completedSensors++;
+        } else {
+            allComplete = false;
+        }
+        {% endfor %}
+        
+        if (allComplete) {
+            addLog('🎉 ¡Todos los datos recibidos!', 'success');
+            $('#process-btn').show();
+        }
+    }
+    
+    function addLog(message, type = 'info') {
+        var logsContent = $('#logs-content');
+        var timestamp = new Date().toLocaleTimeString();
+        var icon = type === 'success' ? '✅' : type === 'warning' ? '⚠️' : type === 'error' ? '❌' : 'ℹ️';
+        
+        if (logsContent.find('.text-center').length > 0) {
+            logsContent.empty();
+        }
+        
+        logsContent.prepend(`<div class="log-entry log-${type}">[${timestamp}] ${icon} ${message}</div>`);
+        
+        if (logsContent.children().length > 15) {
+            logsContent.children().last().remove();
+        }
+        
+        logsContent.scrollTop(0);
+    }
+    
+    $('#clear-logs').click(function() {
+        $('#logs-content').empty();
+        $('#logs-content').html('<div class="text-center text-muted py-3"><i class="bi bi-inbox"></i><br>Logs limpiados</div>');
+    });
+</script>
+{% endblock %}

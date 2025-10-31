@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-graph-up"></i> Dashboard RULA</h1>
+        <p class="lead">Análisis ergonómico completo con visualizaciones interactivas</p>
+    </div>
+</div>
+
+<!-- Estadísticas Resumen -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-speedometer2"></i> Resumen del Análisis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h3>{{ data_length }}</h3>
+                                <p class="text-muted">Muestras Analizadas</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% for segment, data in stats.items() %}
+                    {% if not segment.startswith('_') %}
+                    <div class="col-md-3 text-center">
+                        <div class="card 
+                            {% if data.Promedio >= 5 %}bg-danger text-white
+                            {% elif data.Promedio >= 4 %}bg-warning
+                            {% elif data.Promedio >= 3 %}bg-info text-white
+                            {% else %}bg-success text-white{% endif %}">
+                            <div class="card-body">
+                                <h5>{{ segment.replace('_', ' ') }}</h5>
+                                <h4>{{ "%.1f"|format(data.Promedio) }}</h4>
+                                <small>Promedio</small><br>
+                                <small>Riesgo: {{ "%.1f"|format(data['Porcentaje Riesgo']) }}%</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if survey_data and survey_data.total_score > 0 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-clipboard-check"></i> Factores de Encuesta Aplicados</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>Tipo de Actividad:</strong><br>
+                        +{{ survey_data.activity_score }} puntos
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Fuerzas/Cargas:</strong><br>
+                        +{{ survey_data.load_score }} puntos
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Total Encuesta:</strong><br>
+                        <span class="badge bg-primary fs-6">+{{ survey_data.total_score }} puntos</span>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i>
+                        Las puntuaciones RULA mostradas incluyen los ajustes por tipo de actividad y cargas.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Gráficos Interactivos -->
+{% for graphJSON in graphsJSON %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div id="chart{{ loop.index }}" class="plotly-graph"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Tabla de Estadísticas Detalladas -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-table"></i> Estadísticas Detalladas</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Segmento</th>
+                                <th>Promedio</th>
+                                <th>Mínimo</th>
+                                <th>Máximo</th>
+                                <th>Muestras en Riesgo</th>
+                                <th>% Riesgo</th>
+                                <th>Nivel</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for segment, data in stats.items() %}
+                            {% if not segment.startswith('_') %}
+                            <tr>
+                                <td>{{ segment.replace('_', ' ') }}</td>
+                                <td>{{ "%.2f"|format(data.Promedio) }}</td>
+                                <td>{{ data.Mínimo }}</td>
+                                <td>{{ data.Máximo }}</td>
+                                <td>{{ data.Muestras_Riesgo }}</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar 
+                                            {% if data['Porcentaje Riesgo'] > 50 %}bg-danger
+                                            {% elif data['Porcentaje Riesgo'] > 25 %}bg-warning
+                                            {% else %}bg-success{% endif %}" 
+                                            style="width: {{ data['Porcentaje Riesgo'] }}%">
+                                            {{ "%.1f"|format(data['Porcentaje Riesgo']) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if data.Promedio >= 5 %}
+                                    <span class="badge bg-danger">Muy Alto</span>
+                                    {% elif data.Promedio >= 4 %}
+                                    <span class="badge bg-warning">Alto</span>
+                                    {% elif data.Promedio >= 3 %}
+                                    <span class="badge bg-info">Moderado</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Bajo</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <a href="{{ url_for('results') }}" class="btn btn-primary">
+            <i class="bi bi-folder"></i> Ver Archivos
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+    // Cargar gráficos Plotly
+    {% for graphJSON in graphsJSON %}
+    var graph{{ loop.index }} = {{ graphJSON | safe }};
+    Plotly.newPlot('chart{{ loop.index }}', graph{{ loop.index }}.data, graph{{ loop.index }}.layout, {
+        responsive: true,
+        displayModeBar: true,
+        displaylogo: false
+    });
+    {% endfor %}
+</script>
+
+<style>
+    .plotly-graph {
+        height: 500px;
+        width: 100%;
+    }
+</style>
+{% endblock %}

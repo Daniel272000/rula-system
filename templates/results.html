@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex align-items-center mb-4">
+            <i class="bi bi-folder2-open text-dark fs-1 me-3"></i>
+            <div>
+                <h1 class="mb-1">Resultados del Análisis</h1>
+                <p class="lead text-muted mb-0">
+                    {% if is_test %}
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>Prueba completada con datos existentes
+                    {% else %}
+                    Archivos generados por el procesamiento de datos sensoriales
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resumen de procesamiento (solo para pruebas) -->
+{% if is_test and stats %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Resumen del Procesamiento
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body py-3">
+                                <h3 class="text-primary mb-1">{{ stats.archivos_encontrados|length }}</h3>
+                                <small class="text-muted">Archivos Encontrados</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body py-3">
+                                <h3 class="text-success mb-1">{{ stats.muestras_fusionadas }}</h3>
+                                <small class="text-muted">Muestras Fusionadas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body py-3">
+                                <h3 class="text-info mb-1">{{ stats.muestras_euler }}</h3>
+                                <small class="text-muted">Muestras Euler</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body py-3">
+                                <h3 class="text-warning mb-1">{{ stats.muestras_rula }}</h3>
+                                <small class="text-muted">Muestras RULA</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Archivos disponibles -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-text text-secondary me-2"></i>
+                        Archivos Disponibles
+                    </h5>
+                    {% if files %}
+                    <span class="badge bg-secondary fs-6">{{ files|length }} archivos</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if files %}
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3">Archivo</th>
+                                <th class="py-3">Tipo</th>
+                                <th class="text-end pe-4 py-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-light rounded p-2 me-3">
+                                            <i class="bi 
+                                            {% if 'cuaternios' in file %}bi-file-earmark-binary text-primary fs-5
+                                            {% elif 'euler' in file %}bi-file-earmark-text text-success fs-5
+                                            {% elif 'rula' in file %}bi-file-earmark-ruled text-danger fs-5
+                                            {% else %}bi-file-earmark text-secondary fs-5{% endif %}"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="d-block">{{ file }}</strong>
+                                            <small class="text-muted">
+                                                {% if 'cuaternios' in file %}Datos de orientación espacial
+                                                {% elif 'euler' in file %}Ángulos de rotación 3D
+                                                {% elif 'rula' in file %}Evaluación postural RULA
+                                                {% else %}Archivo de datos{% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge 
+                                    {% if 'cuaternios' in file %}bg-primary
+                                    {% elif 'euler' in file %}bg-success
+                                    {% elif 'rula' in file %}bg-danger
+                                    {% else %}bg-secondary{% endif %} 
+                                    px-3 py-1">
+                                        {% if 'cuaternios' in file %}CUATERNIOS
+                                        {% elif 'euler' in file %}EULER
+                                        {% elif 'rula' in file %}RULA
+                                        {% else %}DATOS{% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ url_for('download_file', filename=file) }}" 
+                                       class="btn btn-secondary btn-sm px-3">
+                                        <i class="bi bi-download me-1"></i> Descargar
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                        <i class="bi bi-folder-x display-4 text-muted"></i>
+                    </div>
+                    <h4 class="text-muted mt-3">No hay archivos de resultados</h4>
+                    <p class="text-muted mb-4">
+                        {% if is_test %}
+                        No se pudieron procesar los datos existentes.
+                        {% else %}
+                        Los archivos aparecerán aquí después de ejecutar el análisis.
+                        {% endif %}
+                    </p>
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <a href="{{ url_for('test_existing_data') }}" class="btn btn-warning px-2">
+                            <i class="bi me-1"></i> Probar con Datos Existentes 
+                        </a>
+                        <a href="{{ url_for('collection_monitor') }}" class="btn btn-success px-2">
+                            <i class="bi me-1"></i> Iniciar Captura
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Botones de acción -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            {% if files %}
+                {% if 'rula_scores.csv' in files %}
+                <a href="{{ url_for('rula_dashboard') }}" class="btn btn-primary w-10">
+                    <i class="bi bi-bar-chart-line "></i> Ver Resultados RULA
+                </a>
+                {% endif %}
+                
+                {% if is_test %}
+                <a href="{{ url_for('collection_monitor') }}" class="btn btn-success px-4 py-2">
+                    <i class="bi bi-play-circle me-2"></i> Nueva Captura
+                </a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Detalles de archivos de entrada (solo para pruebas) -->
+{% if is_test and stats and stats.archivos_encontrados %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-check text-secondary me-2"></i>
+                    Archivos de Entrada Procesados
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Archivo de Entrada</th>
+                                        <th>Sensor</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for file in stats.archivos_encontrados %}
+                                    <tr>
+                                        <td>
+                                            <i class="bi bi-file-earmark me-2"></i>
+                                            {{ file }}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">
+                                                {{ file.replace('datos_', '').replace('.csv', '') }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Procesado
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

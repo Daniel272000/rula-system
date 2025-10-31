@@ -1,0 +1,80 @@
+{
+  "Brazo_Derecho": {
+    "Promedio": 2.6546489563567364,
+    "Máximo": 4,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.5764941976120098,
+    "Muestras_Riesgo": 317,
+    "Porcentaje Riesgo": 60.151802656546494
+  },
+  "Antebrazo_Derecho": {
+    "Promedio": 2.079696394686907,
+    "Máximo": 3,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.27082259758154553,
+    "Muestras_Riesgo": 42,
+    "Porcentaje Riesgo": 7.969639468690702
+  },
+  "Muneca_Derecha": {
+    "Promedio": 2.840607210626186,
+    "Máximo": 5,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.8587213097633859,
+    "Muestras_Riesgo": 310,
+    "Porcentaje Riesgo": 58.82352941176471
+  },
+  "Brazo_Izquierdo": {
+    "Promedio": 2.6736242884250476,
+    "Máximo": 4,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.6127416498240084,
+    "Muestras_Riesgo": 314,
+    "Porcentaje Riesgo": 59.58254269449716
+  },
+  "Antebrazo_Izquierdo": {
+    "Promedio": 2.079696394686907,
+    "Máximo": 3,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.27082259758154553,
+    "Muestras_Riesgo": 42,
+    "Porcentaje Riesgo": 7.969639468690702
+  },
+  "Muneca_Izquierda": {
+    "Promedio": 2.586337760910816,
+    "Máximo": 5,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.7364482586850373,
+    "Muestras_Riesgo": 234,
+    "Porcentaje Riesgo": 44.4022770398482
+  },
+  "Pecho": {
+    "Promedio": 2.5977229601518026,
+    "Máximo": 4,
+    "Mínimo": 2,
+    "Desviación Estándar": 0.8544084447274606,
+    "Muestras_Riesgo": 186,
+    "Porcentaje Riesgo": 35.294117647058826
+  },
+  "Cabeza": {
+    "Promedio": 4.079696394686907,
+    "Máximo": 6,
+    "Mínimo": 2,
+    "Desviación Estándar": 1.5925900231470775,
+    "Muestras_Riesgo": 365,
+    "Porcentaje Riesgo": 69.25996204933587
+  },
+  "_encuesta": {
+    "activity_score": 1,
+    "load_score": 0,
+    "survey_total": 1,
+    "descripcion": "Puntuaciones ajustadas por encuesta"
+  },
+  "_final_scores": {
+    "final_original_promedio": 3.4592030360531307,
+    "final_ajustado_promedio": 4.402277039848197,
+    "final_original_max": 6,
+    "final_ajustado_max": 6,
+    "final_original_min": 1,
+    "final_ajustado_min": 2
+  }
+}

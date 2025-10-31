@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-gear"></i> Configuración</h1>
+        <p class="lead">Configuración de parámetros fijos del sistema</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Parámetros del Sistema</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">IP del Broker MQTT</label>
+                        <input type="text" class="form-control" name="broker_ip" value="{{ config.broker_ip }}" required>
+                        <div class="form-text">Dirección IP del servidor MQTT</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Puerto del Broker MQTT</label>
+                        <input type="number" class="form-control" name="broker_port" value="{{ config.broker_port }}" min="1" max="65535" required>
+                    </div>
+                    
+                    <!-- NUEVO: Modo de Captura -->
+<!--                    <div class="mb-3">
+                        <label class="form-label">Modo de Captura:</label>
+                        <select class="form-select" name="capture_mode" id="captureMode">
+                            <option value="continuous" {% if config.get('capture_mode', 'continuous') == 'continuous' %}selected{% endif %}>
+                                Continua (hasta detener manualmente)
+                            </option>
+                            <option value="timed" {% if config.get('capture_mode') == 'timed' %}selected{% endif %}>
+                                Temporizada (próximamente)
+                            </option>
+                        </select>
+                        <div class="form-text">
+                            <strong>Continua:</strong> Los sensores capturan datos hasta recibir comando STOP.
+                            <strong>Temporizada:</strong> Captura automática por tiempo definido (en desarrollo).
+                        </div>
+                    </div>
+                -->
+                    <!-- Sección condicional para tiempo de captura (futura implementación)--> 
+<!--                     <div id="timedCaptureSection" class="mb-3" style="display: {% if config.get('capture_mode') == 'timed' %}block{% else %}none{% endif %};">
+                        <label class="form-label">Tiempo de Captura (segundos)</label>
+                        <input type="number" class="form-control" name="capture_time" 
+                               value="{{ config.get('capture_time', 30) }}" min="5" max="300" 
+                               {% if config.get('capture_mode') != 'timed' %}disabled{% endif %}>
+                        <div class="form-text">Duración de la captura automática (5-300 segundos)</div>
+                    </div>
+            -->    
+                    <div class="mb-3">
+                        <label class="form-label">Sensores Activos</label>
+                        <div class="border p-3 rounded">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP01" {% if 'ESP01' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP01</strong> - Pecho (aceleración)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP02" {% if 'ESP02' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP02</strong> - Cabeza
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP03" {% if 'ESP03' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP03</strong> - Brazo Derecho
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP04" {% if 'ESP04' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP04</strong> - Antebrazo Derecho
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP05" {% if 'ESP05' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP05</strong> - Mano Derecha
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP06" {% if 'ESP06' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP06</strong> - Brazo Izquierdo
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP07" {% if 'ESP07' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP07</strong> - Antebrazo Izquierdo
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sensors" value="ESP08" {% if 'ESP08' in config.sensors %}checked{% endif %}>
+                                <label class="form-check-label">
+                                    <strong>ESP08</strong> - Mano Izquierda
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Guardar Configuración
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Cancelar
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> Información</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Configuración fija:</strong> Estos parámetros se mantienen entre sesiones.</p>
+                <p><strong>Ajustes de red local:</strong> Definición de la dirección IP y del puerto de comunicación.</p>
+                <p><strong>Modo Captura: </strong>Captura indefinida hasta comando STOP manual.</p>
+                <p><strong>Sensores disponibles: </strong>Selecciona los sensores que estarán activos durante las capturas.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Control para mostrar/ocultar la sección de tiempo de captura
+    document.getElementById('captureMode').addEventListener('change', function() {
+        const timedSection = document.getElementById('timedCaptureSection');
+        const timeInput = document.querySelector('input[name="capture_time"]');
+        
+        if (this.value === 'timed') {
+            timedSection.style.display = 'block';
+            timeInput.disabled = false;
+        } else {
+            timedSection.style.display = 'none';
+            timeInput.disabled = true;
+        }
+    });
+
+    // Validación del formulario
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const captureMode = document.getElementById('captureMode').value;
+        const timeInput = document.querySelector('input[name="capture_time"]');
+        
+        if (captureMode === 'timed') {
+            const captureTime = parseInt(timeInput.value);
+            if (captureTime < 5 || captureTime > 300) {
+                e.preventDefault();
+                alert('El tiempo de captura debe estar entre 5 y 300 segundos para el modo temporizado.');
+                timeInput.focus();
+                return false;
+            }
+        }
+        
+        // Validar que al menos un sensor esté seleccionado
+        const selectedSensors = document.querySelectorAll('input[name="sensors"]:checked');
+        if (selectedSensors.length === 0) {
+            e.preventDefault();
+            alert('Debe seleccionar al menos un sensor.');
+            return false;
+        }
+        
+        return true;
+    });
+</script>
+{% endblock %}
